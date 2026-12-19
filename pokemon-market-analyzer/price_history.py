@@ -1,5 +1,6 @@
 import json, glob, os
 import matplotlib.pyplot as plt
+from datetime import datetime
 
 target_id = 630810
 target_variant = "Normal"
@@ -32,7 +33,7 @@ dates = []
 prices = []
 
 for record in records:
-    dates.append(record["date"])
+    dates.append(datetime.strptime(record["date"], "%Y-%m-%d"))
     prices.append(record["marketPrice"])
 
 # Generate historical price graph
