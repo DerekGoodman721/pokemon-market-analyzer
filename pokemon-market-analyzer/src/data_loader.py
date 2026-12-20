@@ -50,3 +50,29 @@ def filter_price_history(records, target_variant):
             dates.append(datetime.strptime(record["date"], "%Y-%m-%d"))
             prices.append(record["marketPrice"])
     return dates, prices
+
+def get_card_history(products, files, target_name, target_variant):
+    product = find_product(products, target_name)
+
+    if product is None:
+        return None
+
+    target_id = product["productId"]
+    target_name = product["name"]
+   
+    records, available_variants = load_price_history(files, target_id)
+    if target_variant not in available_variants:
+        return None
+    
+    dates, prices = filter_price_history(records, target_variant)
+    if len(prices) == 0:
+        return None
+
+    card_info = {
+        "productId": target_id,
+        "name": target_name,
+        "variant": target_variant,
+        "dates": dates,
+        "prices": prices
+    }
+    return card_info
