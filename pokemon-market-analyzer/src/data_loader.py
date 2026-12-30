@@ -1,26 +1,25 @@
 import json, os
 from datetime import datetime
+import pandas as pd
 
 def load_products(file_path):
     with open(file_path, "r") as f:
         products = json.load(f)
-    return products
+    product_df = pd.DataFrame(products["results"])
+    return product_df
 
 def find_product(products, target_name):
     product = None
-
-    for result in products["results"]:
-        if target_name.lower().strip() == result["name"].lower().strip():
-            product = result
-            break
+    filtered_df = products[products["name"].str.lower().str.strip() == target_name.lower().strip()]
+    if not filtered_df.empty:
+        product = filtered_df.iloc[0]
     return product
 
+
 def load_price_history(files, target_id):
-    records = []
-    available_variants = set()
+    all_frames = []    
 
     for file in files:
-
         date = os.path.basename(file)
         date = date.replace("prices-", "")
         date = date.replace(".json", "")
@@ -28,27 +27,23 @@ def load_price_history(files, target_id):
         with open(file, "r") as f:
             data = json.load(f)
 
-            for card in data["results"]:
-                if card["productId"] == target_id:
-                    available_variants.add(card["subTypeName"])
-                    records.append({
-                        "date": date,
-                        "productId": card["productId"],
-                        "subTypeName": card["subTypeName"],
-                        "marketPrice": card["marketPrice"]
-                    })
+        records = pd.DataFrame(data["results"])
+        records["date"] = date
+        all_frames.append(records)
 
-    available_variants = sorted(available_variants)
-
+    historical_df = pd.concat(all_frames, ignore_index=True)
+    records = historical_df[historical_df["productId"] == target_id]
+    available_variants = sorted(records["subTypeName"].unique())
     return records, available_variants
 
 def filter_price_history(records, target_variant):
-    dates = []
-    prices = []
-    for record in records:
-        if target_variant == record["subTypeName"] and record["marketPrice"] is not None:
-            dates.append(datetime.strptime(record["date"], "%Y-%m-%d"))
-            prices.append(record["marketPrice"])
+    records = records[records["subTypeName"] == target_variant]
+    records = records.dropna(subset=["marketPrice"])
+    records = records.sort_values("date")
+
+    dates = pd.to_datetime(records["date"]).tolist()
+    prices = records["marketPrice"].tolist()
+
     return dates, prices
 
 def get_card_history(products, files, target_name, target_variant):
