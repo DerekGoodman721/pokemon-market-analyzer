@@ -28,8 +28,13 @@ def load_price_history(files, target_id):
             data = json.load(f)
 
         records = pd.DataFrame(data["results"])
-        records["date"] = date
-        all_frames.append(records)
+
+        if not records.empty:
+            records["date"] = date
+            all_frames.append(records)
+
+    if len(all_frames) == 0:
+        return pd.DataFrame(columns=["productId", "subTypeName", "marketPrice","date"]), []
 
     historical_df = pd.concat(all_frames, ignore_index=True)
     records = historical_df[historical_df["productId"] == target_id]
